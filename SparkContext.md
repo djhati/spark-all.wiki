@@ -47,6 +47,7 @@ private var _shutdownHookRef: AnyRef = _
 private var _statusStore: AppStatusStore = _
 
 ```
+## Intialisation
 
 The initialisation code resides in a try catch block.
 
@@ -80,4 +81,23 @@ If running the REPL, register the repl's output dir(`spark.repl.class.outputDir`
 
 Initialises the `_statusTracker`, `_progressBar`, `_ui`(after checking `spark.ui.enabled` is set).
 
+Bind the UI before starting the task scheduler to communicate the bound port to the cluster manager properly
+
+Initialises the `_hadoopConfiguration`
+
+Adds each JAR dependency for all tasks to be executed on this `SparkContext` in the future. If a jar is added during execution, it will not be available until the next TaskSet starts. It uses `NettyStreamManager` to add those Jars.
+```scala env.rpcEnv.fileServer.addJar(file) ```
+
+Same process will happen for files as well after the above.
+
+Then `_executorMemory` will be set from either `spark.executor.memory` 
+or 
+```scala
+System.getenv("SPARK_EXECUTOR_MEMORY") 
+``` 
+or
+```scala 
+System.getenv("SPARK_MEM")
+``` 
+or 1024 MB
 
