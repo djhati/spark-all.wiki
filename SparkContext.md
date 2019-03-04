@@ -55,3 +55,29 @@ It clones the SparkConf passed to create the SparkContext and validates settings
 The it set Spark driver host(`spark.driver.host`) and port(`spark.driver.port`) system properties. This explicitly sets the configuration instead of relying on the default value of the config constant.
 The default value is Fully Qualified Domain Name(FQDN) of the localhost.
 
+Then it sets `spark.executor.id` to `driver`
+Updates the `_jars` variable from `spark.jars` configuration and `_files` from `spark.files`.
+
+if logging is enabled it sets the logging directory from `spark.eventLog.dir` if specified else it will be `/tmp/spark-events`
+
+Next if check if there initialise eventLogCodec with/without compression (`spark.eventLog.compress`, default = `false`)
+
+Next initialise the `_listenerBus` with `LiveListenerBus(_conf)` 
+
+Initialise the app status store and listener before SparkEnv is created so that it gets all events.
+```scala
+_statusStore = AppStatusStore.createLiveStore(conf)
+listenerBus.addToStatusQueue(_statusStore.listener.get)
+```
+
+After that Create the Spark execution environment (cache, map output tracker, etc)
+```scala
+SparkEnv.createDriverEnv(conf, isLocal, listenerBus, SparkContext.numDriverCores(master, conf))
+...
+SparkEnv.set(_env)
+```
+If running the REPL, register the repl's output dir(`spark.repl.class.outputDir`) with the file server.
+
+Initialises the `_statusTracker`, `_progressBar`, `_ui`(after checking `spark.ui.enabled` is set).
+
+
