@@ -41,4 +41,33 @@ val id: Int = sc.newRddId()
 
 private var storageLevel: StorageLevel = StorageLevel.NONE
 
+// Our dependencies and partitions will be gotten by calling subclass's methods below, and will
+// be overwritten when we're checkpointed
+private var dependencies_ : Seq[Dependency[_]] = _
+@transient private var partitions_ : Array[Partition] = _
+
+/** User code that created this RDD (e.g. `textFile`, `parallelize`). */
+@transient private[spark] val creationSite = sc.getCallSite()
+
+/**
+* The scope associated with the operation that created this RDD.
+*
+* This is more flexible than the call site and can be defined hierarchically. For more
+* detail, see the documentation of {{RDDOperationScope}}. This scope is not defined if the
+* user instantiates this RDD himself without using any Spark operations.
+*/
+@transient private[spark] val scope: Option[RDDOperationScope] = {
+Option(sc.getLocalProperty(SparkContext.RDD_SCOPE_KEY)).map(RDDOperationScope.fromJson)
+}
+
+private[spark] var checkpointData: Option[RDDCheckpointData[T]] = None
+
+// Whether to checkpoint all ancestor RDDs that are marked for checkpointing. By default,
+// we stop as soon as we find the first such RDD, an optimization that allows us to write
+// less data but is not safe for all workloads. E.g. in streaming we may checkpoint both
+// an RDD and its parent in every batch, in which case the parent may never be checkpointed
+// and its lineage never truncated, leading to OOMs in the long run (SPARK-6847).
+private val checkpointAllMarkedAncestors =
+    Option(sc.getLocalProperty(RDD.CHECKPOINT_ALL_MARKED_ANCESTORS)).exists(_.toBoolean)
+
 ```
