@@ -1,0 +1,57 @@
+# Spark Context
+
+This document is created to explain myself the understandings of spark internals.
+
+## Variables
+```scala
+// The call site where this SparkContext was constructed.
+private val creationSite: CallSite = Utils.getCallSite()
+
+// If true, log warnings instead of throwing exceptions when multiple SparkContexts are active
+private val allowMultipleContexts: Boolean =
+    config.getBoolean("spark.driver.allowMultipleContexts", false)
+
+val startTime = System.currentTimeMillis()
+private[spark] val stopped: AtomicBoolean = new AtomicBoolean(false)
+
+/* ------------------------------------------------------------------------------------- *
+| Private variables. These variables keep the internal state of the context, and are    |
+| not accessible by the outside world. They're mutable since we want to initialize all  |
+| of them to some neutral value ahead of time, so that calling "stop()" while the       |
+| constructor is still running is safe.                                                 |
+* ------------------------------------------------------------------------------------- */
+
+private var _conf: SparkConf = _
+private var _eventLogDir: Option[URI] = None
+private var _eventLogCodec: Option[String] = None
+private var _listenerBus: LiveListenerBus = _
+private var _env: SparkEnv = _
+private var _statusTracker: SparkStatusTracker = _
+private var _progressBar: Option[ConsoleProgressBar] = None
+private var _ui: Option[SparkUI] = None
+private var _hadoopConfiguration: Configuration = _
+private var _executorMemory: Int = _
+private var _schedulerBackend: SchedulerBackend = _
+private var _taskScheduler: TaskScheduler = _
+private var _heartbeatReceiver: RpcEndpointRef = _
+@volatile private var _dagScheduler: DAGScheduler = _
+private var _applicationId: String = _
+private var _applicationAttemptId: Option[String] = None
+private var _eventLogger: Option[EventLoggingListener] = None
+private var _executorAllocationManager: Option[ExecutorAllocationManager] = None
+private var _cleaner: Option[ContextCleaner] = None
+private var _listenerBusStarted: Boolean = false
+private var _jars: Seq[String] = _
+private var _files: Seq[String] = _
+private var _shutdownHookRef: AnyRef = _
+private var _statusStore: AppStatusStore = _
+
+```
+
+The initialisation code resides in a try catch block.
+
+It clones the SparkConf passed to create the SparkContext and validates settings in SparkConf. It checks if the settings has `spark.master` and `spark.app.name` in it. If the `master` is yarn and `deployMode` is cluster, it checks if the configuration contains `spark.yarn.app.id`. Then it logs the app id.
+
+The it set Spark driver host(`spark.driver.host`) and port(`spark.driver.port`) system properties. This explicitly sets the configuration instead of relying on the default value of the config constant.
+The default value is Fully Qualified Domain Name(FQDN) of the localhost.
+
