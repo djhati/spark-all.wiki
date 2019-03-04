@@ -113,14 +113,16 @@ Now some all the variables initialised will start with registering hooks.
 ```scala
 setupAndStartListenerBus()
 postEnvironmentUpdate()
-    postApplicationStart()
+postApplicationStart()
 
-    // Post init
-    _taskScheduler.postStartHook()
-    _env.metricsSystem.registerSource(_dagScheduler.metricsSource)
-    _env.metricsSystem.registerSource(new BlockManagerSource(_env.blockManager))
-    _executorAllocationManager.foreach { e =>
-      _env.metricsSystem.registerSource(e.executorAllocationManagerSource)
-    }
+// Post init
+_taskScheduler.postStartHook()
+_env.metricsSystem.registerSource(_dagScheduler.metricsSource)
+_env.metricsSystem.registerSource(new BlockManagerSource(_env.blockManager))
+_executorAllocationManager.foreach { e =>
+  _env.metricsSystem.registerSource(e.executorAllocationManagerSource)
+}
 ```
+
+Make sure the context is stopped if the user forgets about it. This avoids leaving unfinished event logs around after the JVM exits cleanly. It doesn't help if the JVM is killed, though.
 
