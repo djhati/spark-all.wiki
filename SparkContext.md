@@ -1,6 +1,6 @@
 # Spark Context
 
-This document is created to explain myself the understandings of spark internals.
+This document is created to explain myself the understandings of spark internals. Here we refers to the spark team.
 
 ## Variables
 ```scala
@@ -100,4 +100,27 @@ or
 System.getenv("SPARK_MEM")
 ``` 
 or 1024 MB
+
+We need to register "HeartbeatReceiver" before "createTaskScheduler" because Executor will retrieve "HeartbeatReceiver" in the constructor. (SPARK-6640)
+
+Now we will create the `TaskScheduler` and thereafter the `DAGScheduler`. Then the `TaskScheduler` is started. After that we will update the `_applicationId` from `_taskScheduler.applicationId()`. Set the `applicationId` in `_ui` and `_env,blockManager`
+
+The metrics system for Driver need to be set spark.app.id to app ID. So it should start after we get app ID from the task scheduler and set spark.app.id. Attach the driver metrics servlet handler to the web ui after the metrics system is started.
+
+Initialise `_eventLogger` and then initialise `_executorAllocationManager` to optionally scale number of executors dynamically based on workload
+
+Now some all the variables initialised will start with registering hooks.
+```scala
+setupAndStartListenerBus()
+postEnvironmentUpdate()
+    postApplicationStart()
+
+    // Post init
+    _taskScheduler.postStartHook()
+    _env.metricsSystem.registerSource(_dagScheduler.metricsSource)
+    _env.metricsSystem.registerSource(new BlockManagerSource(_env.blockManager))
+    _executorAllocationManager.foreach { e =>
+      _env.metricsSystem.registerSource(e.executorAllocationManagerSource)
+    }
+```
 
